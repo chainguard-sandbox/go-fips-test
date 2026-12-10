@@ -12,7 +12,8 @@ Two implementation available in portable C and Go.
 
 This utility is able to identify binaries that use:
 
-- [Geomys](https://go.dev/doc/security/fips140) cryptographic module
+- [Geomys](https://go.dev/doc/security/fips140) cryptographic module v1.0.0 (`GOFIPS140=v1.0.0-c2097c7c`, CMVP #5247)
+- Go Cryptographic Module v1.26.0 (`GOFIPS140=v1.26.0-cd900eea`, CMVP #5581 with ESV #E318)
 - [microsoft/go](https://github.com/microsoft/go)'s systemcryptography experiment and thus access FIPS crypgraphic module via OpenSSL.
 - no cryptrography, if build preserves symbols tables (compiled without `-ldflags`, or with `-ldflags -w`, specifically without using `-s`)
 
@@ -46,6 +47,36 @@ go-fips-test: go1.26.3
 	build	vcs.modified=true
 
 Binary is using CMVP #5247 with no assurance of the minimum strength of generated SSPs (e.g. keys)
+```
+
+## Go Cryptographic Module v1.26.0 binaries
+
+Example output for a go binary that is compiled with `GOFIPS140=v1.26.0-cd900eea`, using the [CMVP #5581](https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5581) validated module. This module always uses the kernel-independent entropy source [#E318](https://csrc.nist.gov/projects/cryptographic-module-validation-program/entropy-validations/certificate/318).
+
+```shell
+go-fips-test: go1.27.5
+	path	github.com/chainguard-sandbox/go-fips-test
+	mod	github.com/chainguard-sandbox/go-fips-test	v1.0.7+dirty
+	build	-buildmode=exe
+	build	-compiler=gc
+	build	-ldflags=-w
+	build	-tags=fips140v1.26
+	build	DefaultGODEBUG=fips140=on,tracebacklabels=0,x509sslcertoverrideplatform=0
+	build	CGO_ENABLED=1
+	build	CGO_CFLAGS=
+	build	CGO_CPPFLAGS=
+	build	CGO_CXXFLAGS=
+	build	CGO_LDFLAGS=
+	build	GOARCH=amd64
+	build	GOFIPS140=v1.26.0-cd900eea
+	build	GOOS=linux
+	build	GOAMD64=v1
+	build	vcs=git
+	build	vcs.revision=bec6f4daa3d470fc035075439fc61c5ef3f62b49
+	build	vcs.time=2026-12-06T14:55:20Z
+	build	vcs.modified=true
+
+Binary is using CMVP #5581 with kernel-independent entropy source #E318
 ```
 
 ## Systemcrypto binaries

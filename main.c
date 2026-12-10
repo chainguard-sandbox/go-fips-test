@@ -22,6 +22,8 @@
 //   - GOFIPS140=v1.0.0-c2097c7c -> binary uses the CMVP #5247
 //     validated module; the symbol table is inspected to report
 //     whether it uses entropy validation #E318.
+//   - GOFIPS140=v1.26.0-cd900eea -> binary uses the CMVP #5581
+//     validated module, which always uses entropy validation #E318.
 //   - otherwise -> falls back to scanning the ELF symbol table for
 //     "crypto/" symbols to decide between non-validated cryptography,
 //     no cryptography (FIPS compliant), or unknown (no symbol table).
@@ -47,6 +49,9 @@
 #define CMVP_URL                                                               \
   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/"    \
   "certificate/5247"
+#define CMVP_5581_URL                                                          \
+  "https://csrc.nist.gov/projects/cryptographic-module-validation-program/"    \
+  "certificate/5581"
 #define ENTROPY_E318_URL                                                       \
   "https://csrc.nist.gov/projects/cryptographic-module-validation-program/"    \
   "entropy-validations/certificate/318"
@@ -363,16 +368,24 @@ static int scan_file(const char *file) {
     }
   }
 
-  bool is_geomys = gofips140 && strcmp(gofips140, "v1.0.0-c2097c7c") == 0;
+  bool is_go124 = gofips140 && strcmp(gofips140, "v1.0.0-c2097c7c") == 0;
+  bool is_go126 = gofips140 && strcmp(gofips140, "v1.26.0-cd900eea") == 0;
   bool has_syms = false, has_crypto = false, has_entropy_seed = false;
-  if (is_geomys) {
+  if (is_go124) {
     scan_symbols(map, map_size, eh, &has_syms, &has_crypto, &has_entropy_seed);
   }
 
   printf("\n");
   if (has_ms_crypto) {
     printf("Binary is using OpenSSL, check status with openssl-fips-test\n");
-  } else if (is_geomys) {
+  } else if (is_go126) {
+    // The v1.26.0 module unconditionally seeds its DRBG from the
+    // CPU jitter-based entropy source (ESV #E318).
+    printf("Binary is using \x1b]8;;%s\x1b\\CMVP #5581\x1b]8;;\x1b\\ "
+           "with kernel-independent entropy source "
+           "\x1b]8;;%s\x1b\\#E318\x1b]8;;\x1b\\\n",
+           CMVP_5581_URL, ENTROPY_E318_URL);
+  } else if (is_go124) {
     if (has_entropy_seed) {
       printf("Binary is using \x1b]8;;%s\x1b\\CMVP #5247\x1b]8;;\x1b\\ "
              "with kernel-independent entropy source "

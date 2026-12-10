@@ -15,6 +15,8 @@
 //   - GOFIPS140=v1.0.0-c2097c7c → binary uses the CMVP #5247 validated
 //     module; the symbol table is inspected to report whether it uses
 //     entropy validation #E318.
+//   - GOFIPS140=v1.26.0-cd900eea → binary uses the CMVP #5581 validated
+//     module, which always uses entropy validation #E318.
 //   - otherwise → falls back to inspecting the ELF/PE/Mach-O symbol
 //     table for "crypto/" symbols to decide between "using
 //     non-validated cryptography", "not using any cryptography", or
@@ -33,6 +35,7 @@ import (
 
 const (
 	cmvp5247URL       = "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5247"
+	cmvp5581URL       = "https://csrc.nist.gov/projects/cryptographic-module-validation-program/certificate/5581"
 	entropyE318URL    = "https://csrc.nist.gov/projects/cryptographic-module-validation-program/entropy-validations/certificate/318"
 	entropySeedSymbol = "crypto/internal/entropy/v1%2e0%2e0.Seed"
 )
@@ -90,9 +93,10 @@ func scanFile(file string) bool {
 		printLine(line, hasMSCrypto)
 	}
 
-	isGeomys := gofips140 == "v1.0.0-c2097c7c"
+	isGo124 := gofips140 == "v1.0.0-c2097c7c"
+	isGo126 := gofips140 == "v1.26.0-cd900eea"
 	var syms symbolInfo
-	if isGeomys {
+	if isGo124 {
 		syms = scanSymbols(file)
 	}
 
@@ -100,7 +104,12 @@ func scanFile(file string) bool {
 	switch {
 	case hasMSCrypto:
 		fmt.Println("Binary is using OpenSSL, check status with openssl-fips-test")
-	case isGeomys:
+	case isGo126:
+		// The v1.26.0 module unconditionally seeds its DRBG from the
+		// CPU jitter-based entropy source (ESV #E318).
+		fmt.Printf("Binary is using %s with kernel-independent entropy source %s\n",
+			osc8(cmvp5581URL, "CMVP #5581"), osc8(entropyE318URL, "#E318"))
+	case isGo124:
 		cmvpLink := osc8(cmvp5247URL, "CMVP #5247")
 		if syms.hasEntropySeed {
 			entropyLink := osc8(entropyE318URL, "#E318")
