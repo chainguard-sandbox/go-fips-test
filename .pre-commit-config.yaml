@@ -36,7 +36,7 @@ repos:
     hooks:
       - id: reuse
   - repo: https://github.com/golangci/golangci-lint
-    rev: 27774aaf853a4fd21f1dd5e69439459dc1b26e68 # frozen: v2.13.2
+    rev: a3b23ba662bd3fb0fab51979674cfde8b4f6b57d  # frozen: v2.16.0
     hooks:
       - id: golangci-lint-full
       - id: golangci-lint-fmt
