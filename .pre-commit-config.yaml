@@ -42,6 +42,6 @@ repos:
       - id: golangci-lint-fmt
       - id: golangci-lint-config-verify
   - repo: https://github.com/pre-commit/mirrors-clang-format
-    rev: e2b496dc2bd8340c2524cb9a2d2a943cde1bb6df # frozen: v23.1.1
+    rev: ce4bd7270237e95464b37d808b942f02785192c4 # frozen: v23.1.5
     hooks:
     -   id: clang-format
